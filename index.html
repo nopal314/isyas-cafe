@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Isya's Cafe — Order</title>
+<style>
+  :root{
+    --matcha: #6b8f4e;
+    --matcha-dark: #3f5c2c;
+    --cream: #faf6ec;
+    --card: #ffffff;
+    --ink: #2b2a25;
+    --paper-line: #e2dbc8;
+    --accent: #e2725b;
+    --tag: #f1e9d2;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, var(--paper-line) 28px);
+  }
+  header{
+    padding: 28px 20px 18px;
+    text-align:center;
+    position:relative;
+  }
+  header::after{
+    content:"";
+    display:block;
+    width:60px; height:3px;
+    background: var(--accent);
+    margin: 14px auto 0;
+    border-radius:2px;
+  }
+  .signboard{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.4rem;
+    font-weight:700;
+    color: var(--matcha-dark);
+    letter-spacing: 0.5px;
+    display:inline-block;
+    transform: rotate(-1deg);
+  }
+  .tagline{
+    margin-top:6px;
+    font-size:0.95rem;
+    color:#6b6355;
+    font-style:italic;
+  }
+  .stall-note{
+    font-size:0.8rem;
+    color:#8a8270;
+    margin-top:4px;
+  }
+  main{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 10px 16px 140px;
+  }
+  .category{
+    margin-top: 28px;
+  }
+  .category h2{
+    font-family: Georgia, serif;
+    font-size:1.1rem;
+    color: var(--matcha-dark);
+    border-bottom: 2px dashed var(--paper-line);
+    padding-bottom:6px;
+    margin-bottom: 12px;
+  }
+  .item{
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid #eee5cf;
+  }
+  .item-info{flex:1;}
+  .item-name{font-weight:600; font-size:1rem;}
+  .item-desc{font-size:0.8rem; color:#8a8270; margin-top:2px;}
+  .item-price{font-size:0.9rem; color: var(--matcha-dark); font-weight:600; margin-top:4px;}
+  .qty-control{
+    display:flex; align-items:center; gap:8px;
+  }
+  .qty-btn{
+    width:32px; height:32px;
+    border-radius:50%;
+    border:1.5px solid var(--matcha);
+    background:#fff;
+    color: var(--matcha-dark);
+    font-size:1.1rem;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .qty-btn:active{ transform: scale(0.9); }
+  .qty-btn:hover{ background: var(--tag); }
+  .qty-num{
+    min-width:20px;
+    text-align:center;
+    font-weight:600;
+  }
+  /* Floating cart bar */
+  .cart-bar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    background: var(--matcha-dark);
+    color:#fff;
+    padding: 14px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    box-shadow: 0 -4px 14px rgba(0,0,0,0.15);
+    transform: translateY(120%);
+    transition: transform 0.3s ease;
+    z-index: 50;
+  }
+  .cart-bar.show{ transform: translateY(0); }
+  .cart-bar .summary{ font-size:0.95rem; }
+  .cart-bar .summary b{ font-size:1.1rem; }
+  .cart-bar button{
+    background: var(--accent);
+    color:#fff;
+    border:none;
+    padding:10px 18px;
+    border-radius: 30px;
+    font-weight:600;
+    cursor:pointer;
+    font-size:0.9rem;
+  }
+  /* Modal */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(43,42,37,0.55);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index: 100;
+  }
+  .overlay.show{ display:flex; }
+  .sheet{
+    background: var(--cream);
+    width:100%;
+    max-width: 480px;
+    border-radius: 20px 20px 0 0;
+    padding: 22px 20px 26px;
+    max-height: 85vh;
+    overflow-y:auto;
+    animation: slideup 0.25s ease;
+  }
+  @keyframes slideup{
+    from{ transform: translateY(30px); opacity:0; }
+    to{ transform: translateY(0); opacity:1; }
+  }
+  .sheet h2{
+    font-family: Georgia, serif;
+    color: var(--matcha-dark);
+    margin-top:0;
+  }
+  .order-line{
+    display:flex; justify-content:space-between;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--paper-line);
+    font-size:0.92rem;
+  }
+  .order-total{
+    display:flex; justify-content:space-between;
+    padding-top:12px;
+    font-weight:700;
+    font-size:1.05rem;
+    color: var(--matcha-dark);
+  }
+  .field{
+    margin-top:14px;
+  }
+  .field label{
+    display:block;
+    font-size:0.82rem;
+    color:#6b6355;
+    margin-bottom:4px;
+  }
+  .field input, .field select{
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1.5px solid var(--paper-line);
+    font-size:0.95rem;
+    background:#fff;
+  }
+  .action-row{
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+  }
+  .btn-primary{
+    flex:1;
+    background: var(--matcha);
+    color:#fff;
+    border:none;
+    padding:13px;
+    border-radius:12px;
+    font-weight:600;
+    font-size:0.95rem;
+    cursor:pointer;
+  }
+  .btn-secondary{
+    background: transparent;
+    border: 1.5px solid var(--paper-line);
+    color: var(--ink);
+    padding:13px 16px;
+    border-radius:12px;
+    cursor:pointer;
+  }
+  .close-x{
+    position:absolute;
+    top:14px; right:18px;
+    background:none;
+    border:none;
+    font-size:1.3rem;
+    color:#8a8270;
+    cursor:pointer;
+  }
+  .sheet-wrap{ position:relative; }
+  .empty-msg{
+    text-align:center;
+    color:#8a8270;
+    padding: 30px 0;
+  }
+  footer{
+    text-align:center;
+    font-size:0.75rem;
+    color:#a39c8a;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="signboard">Isya's Cafe</div>
+  <div class="tagline">roadside sips &amp; sweets, made fresh</div>
+  <div class="stall-note">📍 Booth by the roadside — order here, pick up at the counter</div>
+</header>
+
+<main id="menu"></main>
+
+<div class="cart-bar" id="cartBar">
+  <div class="summary"><span id="cartCount">0</span> item(s) — <b id="cartTotal">RM0.00</b></div>
+  <button onclick="openSheet()">View Order</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet-wrap">
+    <div class="sheet">
+      <button class="close-x" onclick="closeSheet()">✕</button>
+      <h2>Your Order</h2>
+      <div id="orderLines"></div>
+      <div class="field">
+        <label for="custName">Your name</label>
+        <input type="text" id="custName" placeholder="e.g. Aiman">
+      </div>
+      <div class="field">
+        <label for="pickupTime">Pickup time</label>
+        <select id="pickupTime">
+          <option>ASAP</option>
+          <option>In 15 minutes</option>
+          <option>In 30 minutes</option>
+          <option>In 1 hour</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="notes">Notes (optional — e.g. less sweet, no ice)</label>
+        <input type="text" id="notes" placeholder="Any special request">
+      </div>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="closeSheet()">Back</button>
+        <button class="btn-primary" onclick="sendToWhatsApp()">Send Order via WhatsApp</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Isya's Cafe · orders shown here are also sent to WhatsApp for confirmation</footer>
+
+<script>
+// ---- CONFIG ----
+// TODO: replace with Isya's real WhatsApp number, format: country code + number, no + or spaces
+const WHATSAPP_NUMBER = "60123456789"; // <-- PLACEHOLDER, please update
+
+// ---- MENU (placeholder items — swap in real menu + prices) ----
+const menu = [
+  {
+    category: "Matcha",
+    items: [
+      { id: "m1", name: "Iced Matcha Latte", desc: "Ceremonial grade, fresh milk", price: 9.90 },
+      { id: "m2", name: "Hot Matcha Latte", desc: "Warm & comforting", price: 8.90 },
+      { id: "m3", name: "Matcha Espresso Fusion", desc: "Matcha meets coffee", price: 10.90 },
+    ]
+  },
+  {
+    category: "Drinks",
+    items: [
+      { id: "d1", name: "Iced Milo", desc: "Classic favourite", price: 5.50 },
+      { id: "d2", name: "Honey Lemon Tea", desc: "Refreshing, served cold", price: 6.50 },
+      { id: "d3", name: "Brown Sugar Fresh Milk", desc: "With boba pearls", price: 8.50 },
+    ]
+  },
+  {
+    category: "Cheesekut",
+    items: [
+      { id: "c1", name: "Original Cheesekut", desc: "Slice, chilled", price: 6.00 },
+      { id: "c2", name: "Chocolate Cheesekut", desc: "Slice, chilled", price: 6.50 },
+      { id: "c3", name: "Biscoff Cheesekut", desc: "Slice, chilled", price: 7.50 },
+    ]
+  }
+];
+
+// ---- STATE ----
+const cart = {}; // id -> qty
+
+function renderMenu(){
+  const main = document.getElementById('menu');
+  main.innerHTML = '';
+  menu.forEach(section => {
+    const catDiv = document.createElement('div');
+    catDiv.className = 'category';
+    catDiv.innerHTML = `<h2>${section.category}</h2>`;
+    section.items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+          <div class="item-price">RM ${item.price.toFixed(2)}</div>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+          <span class="qty-num" id="qty-${item.id}">0</span>
+          <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+        </div>
+      `;
+      catDiv.appendChild(row);
+    });
+    main.appendChild(catDiv);
+  });
+}
+
+function findItem(id){
+  for (const section of menu){
+    const found = section.items.find(i => i.id === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function changeQty(id, delta){
+  const current = cart[id] || 0;
+  const next = Math.max(0, current + delta);
+  cart[id] = next;
+  document.getElementById(`qty-${id}`).textContent = next;
+  updateCartBar();
+}
+
+function updateCartBar(){
+  let count = 0, total = 0;
+  for (const id in cart){
+    if (cart[id] > 0){
+      count += cart[id];
+      total += cart[id] * findItem(id).price;
+    }
+  }
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartTotal').textContent = `RM${total.toFixed(2)}`;
+  document.getElementById('cartBar').classList.toggle('show', count > 0);
+}
+
+function openSheet(){
+  const linesDiv = document.getElementById('orderLines');
+  linesDiv.innerHTML = '';
+  let total = 0;
+  let hasItems = false;
+  for (const id in cart){
+    if (cart[id] > 0){
+      hasItems = true;
+      const item = findItem(id);
+      const lineTotal = item.price * cart[id];
+      total += lineTotal;
+      const line = document.createElement('div');
+      line.className = 'order-line';
+      line.innerHTML = `<span>${item.name} × ${cart[id]}</span><span>RM${lineTotal.toFixed(2)}</span>`;
+      linesDiv.appendChild(line);
+    }
+  }
+  if (!hasItems){
+    linesDiv.innerHTML = '<div class="empty-msg">No items yet — tap + on the menu to add something.</div>';
+  } else {
+    const totalDiv = document.createElement('div');
+    totalDiv.className = 'order-total';
+    totalDiv.innerHTML = `<span>Total</span><span>RM${total.toFixed(2)}</span>`;
+    linesDiv.appendChild(totalDiv);
+  }
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeSheet(){
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function sendToWhatsApp(){
+  let hasItems = Object.values(cart).some(q => q > 0);
+  if (!hasItems){
+    alert("Your order is empty — add something from the menu first!");
+    return;
+  }
+  const name = document.getElementById('custName').value.trim() || "Customer";
+  const pickup = document.getElementById('pickupTime').value;
+  const notes = document.getElementById('notes').value.trim();
+
+  let msg = `Hi Isya's Cafe! Order from ${name}:\n`;
+  let total = 0;
+  for (const id in cart){
+    if (cart[id] > 0){
+      const item = findItem(id);
+      const lineTotal = item.price * cart[id];
+      total += lineTotal;
+      msg += `- ${item.name} x${cart[id]} (RM${lineTotal.toFixed(2)})\n`;
+    }
+  }
+  msg += `Total: RM${total.toFixed(2)}\n`;
+  msg += `Pickup: ${pickup}\n`;
+  if (notes) msg += `Notes: ${notes}\n`;
+
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+renderMenu();
+</script>
+
+</body>
+</html>
